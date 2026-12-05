@@ -1,7 +1,7 @@
-export type Transaction = { id:string; date:string; merchant:string; category:string; amount:string; type:string };
+export type Transaction = { id:string; date:string; merchant:string; category:string; amount:string; type:string; method:string };
 export type Result = { transaction:Transaction | null; comparisons:number; probes:number };
 export type Index = { name:string; build:number; search:(id:string, trace?:string[])=>Result; complexity:string };
-export function parseCSV(csv:string):Transaction[] { return csv.trim().split(/\r?\n/).slice(1).map(line=>{ const [id,date,merchant,category,amount,type]=line.split(','); return {id,date,merchant,category,amount,type}; }); }
+export function parseCSV(csv:string):Transaction[] { return csv.trim().split(/\r?\n/).slice(1).map(line=>{ const [id,date,merchant,category,amount,type,method]=line.split(','); return {id,date,merchant,category,amount,type,method}; }); }
 function mergeSort(a:Transaction[]):Transaction[] { if(a.length<2)return a.slice(); const m=Math.floor(a.length/2), l=mergeSort(a.slice(0,m)), r=mergeSort(a.slice(m)), out:Transaction[]=[]; let i=0,j=0; while(i<l.length&&j<r.length)out.push(l[i].id<=r[j].id?l[i++]:r[j++]); return out.concat(l.slice(i),r.slice(j)); }
 class Node { left:Node|null=null; right:Node|null=null; height=1; constructor(public value:Transaction) {} }
 const height=(n:Node|null)=>n?.height??0;

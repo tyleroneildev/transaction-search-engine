@@ -33,15 +33,26 @@ const transactionTypes = [
   ['Tax Refund', 'Refund', 'credit', 50, 1200],
   ['Store Refund', 'Refund', 'credit', 5, 200],
   ['Interest Payment', 'Interest', 'credit', 1, 40],
+  ['Alex Morgan', 'Transfer', 'debit', 10, 500, 'E-transfer'],
+  ['Jordan Lee', 'Transfer', 'credit', 10, 500, 'E-transfer'],
+  ['Taylor Chen', 'Transfer', 'debit', 20, 800, 'E-transfer'],
+  ['Sam Patel', 'Transfer', 'credit', 20, 800, 'E-transfer'],
+  ['Credit Card Provider', 'Bills', 'debit', 50, 1500, 'Bill payment'],
+  ['City Water', 'Utilities', 'debit', 30, 150, 'Bill payment'],
+  ['Government Benefits', 'Income', 'credit', 100, 1200, 'Direct deposit'],
+  ['Savings Account', 'Transfer', 'debit', 50, 1000, 'Bank transfer'],
+  ['Savings Account', 'Transfer', 'credit', 50, 1000, 'Bank transfer'],
+  ['ATM Withdrawal', 'Cash', 'debit', 20, 300, 'Cash withdrawal'],
 ];
 const rows = Array.from({ length: 100000 }, (_, i) => {
-  const [merchant, category, type, min, max] = transactionTypes[Math.floor(random() * transactionTypes.length)];
+  const [merchant, category, type, min, max, specifiedMethod] = transactionTypes[Math.floor(random() * transactionTypes.length)];
   const date = new Date(Date.UTC(2026, 0, 1 + Math.floor(random() * 365))).toISOString().slice(0, 10);
+  const method = specifiedMethod ?? (category === 'Utilities' || category === 'Insurance' ? 'Bill payment' : category === 'Income' ? 'Direct deposit' : type === 'credit' ? 'Credit' : 'Card payment');
   const amount = (min + random() * (max - min)).toFixed(2);
-  return `TXN-${String(i + 1).padStart(6, '0')},${date},${merchant},${category},${amount},${type}`;
+  return `TXN-${String(i + 1).padStart(6, '0')},${date},${merchant},${category},${amount},${type},${method}`;
 });
 for (let i = rows.length - 1; i > 0; i--) {
   const j = Math.floor(random() * (i + 1));
   [rows[i], rows[j]] = [rows[j], rows[i]];
 }
-writeFileSync('public/transactions.csv', 'id,date,merchant,category,amount,type\n' + rows.join('\n') + '\n');
+writeFileSync('public/transactions.csv', 'id,date,merchant,category,amount,type,method\n' + rows.join('\n') + '\n');
