@@ -7,7 +7,7 @@ const descriptions = ['Checks transactions one by one in their original order.',
 const pageSize = 10;
 export default function Home() {
  const [data,setData]=useState<Transaction[]>([]), [size,setSize]=useState(1000), [indexes,setIndexes]=useState<Index[]>([]), [algorithm,setAlgorithm]=useState(0), [query,setQuery]=useState(''), [results,setResults]=useState<Measurement[]>([]), [error,setError]=useState(''), [page,setPage]=useState(0), [traceIndex,setTraceIndex]=useState(0), [readySize,setReadySize]=useState(0);
- useEffect(()=>{fetch('/transactions.csv').then(r=>{if(!r.ok)throw Error(); return r.text();}).then(text=>setData(parseCSV(text))).catch(()=>setError('Dataset could not be loaded.'));},[]);
+ useEffect(()=>{fetch(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/transactions.csv`).then(r=>{if(!r.ok)throw Error(); return r.text();}).then(text=>setData(parseCSV(text))).catch(()=>setError('Dataset could not be loaded.'));},[]);
  useEffect(()=>{if(!data.length)return; const timer=setTimeout(()=>{setIndexes(buildIndexes(data.slice(0,size))); setReadySize(size);},0); return ()=>clearTimeout(timer);},[data,size]);
  const ready=readySize===size && indexes.length>0;
  function run(all:boolean){if(!query.trim() || !ready)return; const id=query.trim(); const selected=all?indexes:[indexes[algorithm]]; setResults(selected.map(index=>{const measured=benchmark(index,id); const steps:string[]=[]; index.search(id,steps); return {...measured,name:index.name,build:index.build,complexity:index.complexity,steps};})); setTraceIndex(0);}
