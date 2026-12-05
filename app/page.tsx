@@ -1,69 +1,11 @@
-import Image from "next/image";
-
+'use client';
+import { useEffect, useState } from 'react';
+import { benchmark, buildIndexes, parseCSV, type Index, type Transaction } from '@/lib/search';
+type Measurement = ReturnType<typeof benchmark> & { name:string; build:number; complexity:string };
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+ const [data,setData]=useState<Transaction[]>([]), [size,setSize]=useState(1000), [indexes,setIndexes]=useState<Index[]>([]), [algorithm,setAlgorithm]=useState(0), [query,setQuery]=useState(''), [results,setResults]=useState<Measurement[]>([]), [error,setError]=useState('');
+ useEffect(()=>{fetch('/transactions.csv').then(r=>{if(!r.ok)throw Error('Dataset could not be loaded'); return r.text();}).then(text=>setData(parseCSV(text))).catch(()=>setError('Dataset could not be loaded.'));},[]);
+ useEffect(()=>{if(!data.length)return; const timer=setTimeout(()=>{setIndexes(buildIndexes(data.slice(0,size))); setResults([]);},0); return ()=>clearTimeout(timer);},[data,size]);
+ function run(all:boolean){if(!query.trim())return; const selected=all?indexes:[indexes[algorithm]]; const measured=selected.map(index=>({...benchmark(index,query.trim()),name:index.name,build:index.build,complexity:index.complexity})); setResults(measured);}
+ return <main><header><p className="eyebrow">DATA STRUCTURES & ALGORITHMS</p><h1>Transaction search</h1><p>Compare four ways to find a transaction by ID.</p></header><section><h2>Search</h2><div className="controls"><label>Dataset size<select value={size} onChange={e=>setSize(Number(e.target.value))}>{[100,1000,10000,100000].map(n=><option key={n} value={n}>{n.toLocaleString()}</option>)}</select></label><label>Algorithm<select value={algorithm} onChange={e=>setAlgorithm(Number(e.target.value))}>{['Linear search','Binary search','Hash table','AVL tree'].map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label><label>Transaction ID<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="TXN-000001" /></label></div><p className="hint">{['Checks each transaction in order.','Searches a copy sorted with merge sort.','Uses a hash table with separate chaining.','Searches a self-balancing binary search tree.'][algorithm]}</p><div className="actions"><button disabled={!indexes.length} onClick={()=>run(false)}>Search</button><button className="secondary" disabled={!data.length} onClick={()=>setQuery(data[Math.floor(Math.random()*size)].id)}>Random ID</button><button className="secondary" disabled={!indexes.length} onClick={()=>run(true)}>Compare all algorithms</button></div>{error&&<p>{error}</p>}{!indexes.length&&!error&&<p>Loading dataset and building indexes…</p>}</section>{results.length>0&&<><section><h2>Result</h2>{results[0].transaction?<><p className="found">Transaction found</p><dl>{Object.entries(results[0].transaction).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></>:<p>Transaction not found.</p>}{results.some(r=>r.transaction?.id!==results[0].transaction?.id)&&<p>Warning: algorithms returned different results.</p>}</section><section><h2>Measurements</h2><p className="hint">Average of 100 searches after 20 warm-ups. Index construction is measured separately. Times vary by device and browser.</p><div className="table"><table><thead><tr><th>Algorithm</th><th>Search (ms)</th><th>Comparisons</th><th>Hash probes</th><th>Build (ms)</th><th>Best / average / worst; space</th></tr></thead><tbody>{results.map(r=><tr key={r.name}><td>{r.name}</td><td>{r.time.toFixed(5)}</td><td>{r.comparisons}</td><td>{r.probes}</td><td>{r.build.toFixed(2)}</td><td>{r.complexity}</td></tr>)}</tbody></table></div>{results.length>1&&<div className="charts">{(['time','comparisons','build'] as const).map(metric=><div key={metric}><h3>{metric==='time'?'Search time (ms)':metric==='build'?'Build time (ms)':'Key comparisons'}</h3>{results.map(r=><div className="barrow" key={r.name}><span>{r.name}</span><div className="track"><div className="bar" style={{width:`${Math.max(1,100*r[metric]/Math.max(...results.map(x=>x[metric]),0.000001))}%`}} /></div><span>{r[metric].toFixed(metric==='time'?5:2)}</span></div>)}</div>)}</div>}</section></>}</main>;
 }
