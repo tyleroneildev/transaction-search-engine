@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transaction Search Engine
 
-## Getting Started
+Explore how four search algorithms find a transaction in a dataset of 100,000 fictional records. Built for the SFWRTECH 4DS3 Data Structures and Algorithms portfolio at McMaster University.
 
-First, run the development server:
+## What you can do
+
+- Browse transactions in their original, shuffled order and select an ID to search.
+- Choose a dataset of 100, 1,000, 10,000, or 100,000 records.
+- Search with one algorithm or compare all four on the same ID.
+- Follow the search path and inspect comparisons, hash probes, and execution times.
+- Search for an ID that does not exist to see an unsuccessful search.
+
+## Algorithms
+
+| Algorithm | Approach | Search time: best / average / worst | Extra storage |
+| --- | --- | --- | --- |
+| Linear search | Check records in order | O(1) / O(n) / O(n) | O(1) |
+| Binary search | Merge sort a copy, then narrow the search range | O(1) / O(log n) / O(log n) | O(n) |
+| Hash table | Hash IDs into buckets with separate chaining | O(1) / O(1) / O(n) | O(n) |
+| AVL tree | Follow branches in a self-balancing search tree | O(1) / O(log n) / O(log n) | O(n) |
+
+Binary search, the hash table, and the AVL tree build an index before searching. The app reports that construction time separately.
+
+## Getting started
+
+You need Node.js and npm installed. The current Next.js version requires Node.js 20.9 or later.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). To check the code or create a production build:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Dataset
 
-## Learn More
+The CSV at `public/transactions.csv` contains fictional transactions, including card payments, e-transfers, bill payments, direct deposits, and bank transfers. Credits represent incoming money; debits represent outgoing money. No real financial data is used.
 
-To learn more about Next.js, take a look at the following resources:
+To regenerate the same shuffled dataset from its seed:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+node scripts/generate.mjs
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Understanding the measurements
 
-## Deploy on Vercel
+Each search is warmed up 20 times, then timed over 100 runs using `performance.now()`. The displayed time is the average per search. CSV loading, index construction, rendering, and the separately recorded search path are outside the timed searches. Long paths display their first 50 comparisons.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Timings depend on the browser, hardware, and runtime conditions. Complexity describes how work grows with input size; it is not a prediction of an exact execution time.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project structure
+
+```text
+app/                     Interface and styles
+lib/search.ts            CSV parsing, search structures, and benchmarks
+public/transactions.csv  Generated transaction data
+scripts/generate.mjs     Seeded dataset generator
+```
+
+Built with Next.js, React, TypeScript, and CSS.
